@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay Half Adder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f4f0;
+    --text: #1a1a18;
+    --text2: #6b6b66;
+    --text3: #9c9a92;
+    --border: rgba(0,0,0,0.15);
+    --border2: rgba(0,0,0,0.25);
+    --border3: rgba(0,0,0,0.40);
+    --on: #EF9F27;
+    --on-bg: rgba(239,159,39,.13);
+    --radius: 8px;
+    --font: system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --bg2: #242422;
+      --text: #e8e6de;
+      --text2: #9c9a92;
+      --text3: #6b6b66;
+      --border: rgba(255,255,255,0.12);
+      --border2: rgba(255,255,255,0.22);
+      --border3: rgba(255,255,255,0.38);
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .btn-inp {
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 8px 24px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--bg2);
+    cursor: pointer;
+    color: var(--text);
+    transition: background .15s, border-color .15s, color .15s;
+    user-select: none;
+  }
+
+  .btn-inp.on {
+    background: var(--on-bg);
+    border-color: var(--on);
+    color: var(--on);
+  }
+
+  .btn-inp:hover { border-color: var(--border3); }
+
+  .svg-wrap {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* SVG text classes */
+  .th { font-family: var(--font); font-size: 14px; font-weight: 500; fill: var(--text); }
+  .ts { font-family: var(--font); font-size: 12px; font-weight: 400; fill: var(--text2); }
+
+  #k1-arm-g { transform-origin: 55px 97px; transition: transform .22s cubic-bezier(.4,0,.2,1); }
+  #k2-arm-g { transform-origin: 420px 97px; transition: transform .22s cubic-bezier(.4,0,.2,1); }
+  #k1-coil, #k2-coil { transition: fill .2s, stroke .2s; }
+  .lamp { transition: fill .2s, stroke .2s; }
+
+  .output-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 0.75rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .output-row span span { transition: color .15s; }
+
+  .legend {
+    margin-top: 1.5rem;
+    max-width: 560px;
+    width: 100%;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    background: var(--bg2);
+  }
+
+  .legend p {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 0.5rem;
+  }
+  .legend p:last-child { margin-bottom: 0; }
+
+  .legend strong { color: var(--text); font-weight: 500; }
+
+  table.tt {
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+    margin-top: 1rem;
+    width: 100%;
+  }
+  .tt th, .tt td {
+    text-align: center;
+    padding: 5px 12px;
+    border: 0.5px solid var(--border);
+    color: var(--text2);
+  }
+  .tt th { color: var(--text); font-weight: 500; background: var(--bg); }
+  .tt tr.active td { color: var(--on); }
+</style>
+</head>
+<body>
+
+<h1>Relay Half Adder</h1>
+<p class="subtitle">Two SPDT electromagnetic relays implementing AND (carry) and XOR (sum)</p>
+
+<div class="controls">
+  <button id="btn-a" class="btn-inp" onclick="tog('a')">A = 0</button>
+  <button id="btn-b" class="btn-inp" onclick="tog('b')">B = 0</button>
+</div>
+
+<div class="svg-wrap">
+<svg viewBox="0 0 680 535" xmlns="http://www.w3.org/2000/svg">
+
+<!-- ═══ K1 RELAY HOUSING ═══ -->
+<rect x="10" y="5" width="295" height="240" rx="8" fill="none" stroke="var(--border2)" stroke-width="1"/>
+<text class="th" x="157" y="27" text-anchor="middle">K1 relay</text>
+<text class="ts" x="157" y="43" text-anchor="middle">energized by input A</text>
+
+<circle cx="258" cy="75" r="4" fill="var(--text2)"/>
+<text class="ts" x="246" y="68" text-anchor="end">NC</text>
+<circle cx="258" cy="121" r="4" fill="var(--text2)"/>
+<text class="ts" x="246" y="135" text-anchor="end">NO</text>
+<circle cx="55" cy="97" r="4" fill="var(--text2)"/>
+<text class="ts" x="65" y="94">COM</text>
+
+<g id="k1-arm-g">
+  <line x1="55" y1="97" x2="258" y2="75" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+
+<path d="M55,97 L55,113 L42,120 L68,127 L42,134 L68,141 L55,148 L55,157"
+      stroke="var(--border2)" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+
+<rect id="k1-coil" x="32" y="157" width="185" height="50" rx="5" fill="none" stroke="var(--border2)" stroke-width="1.5"/>
+<line x1="57"  y1="157" x2="57"  y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="82"  y1="157" x2="82"  y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="107" y1="157" x2="107" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="132" y1="157" x2="132" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="157" y1="157" x2="157" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="182" y1="157" x2="182" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<text class="ts" x="125" y="185" text-anchor="middle">coil</text>
+
+<line id="k1-iw" x1="10" y1="182" x2="32" y2="182" stroke="var(--border2)" stroke-width="2.5"/>
+<circle cx="10" cy="182" r="3" fill="var(--text2)"/>
+<text class="ts" x="21" y="174" text-anchor="middle">A</text>
+<line x1="217" y1="182" x2="305" y2="182" stroke="var(--border)" stroke-width="1"/>
+
+<text id="k1nl" class="ts" x="157" y="62"  text-anchor="middle">nc: closed</text>
+<text id="k1ol" class="ts" x="157" y="140" text-anchor="middle">no: open</text>
+<text id="k1cl" class="ts" x="157" y="222" text-anchor="middle">de-energized</text>
+
+<!-- ═══ K2 RELAY HOUSING ═══ -->
+<rect x="375" y="5" width="295" height="240" rx="8" fill="none" stroke="var(--border2)" stroke-width="1"/>
+<text class="th" x="522" y="27" text-anchor="middle">K2 relay</text>
+<text class="ts" x="522" y="43" text-anchor="middle">energized by input B</text>
+
+<circle cx="623" cy="75" r="4" fill="var(--text2)"/>
+<text class="ts" x="611" y="68" text-anchor="end">NC</text>
+<circle cx="623" cy="121" r="4" fill="var(--text2)"/>
+<text class="ts" x="611" y="135" text-anchor="end">NO</text>
+<circle cx="420" cy="97" r="4" fill="var(--text2)"/>
+<text class="ts" x="430" y="94">COM</text>
+
+<g id="k2-arm-g">
+  <line x1="420" y1="97" x2="623" y2="75" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round"/>
+</g>
+
+<path d="M420,97 L420,113 L407,120 L433,127 L407,134 L433,141 L420,148 L420,157"
+      stroke="var(--border2)" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+
+<rect id="k2-coil" x="397" y="157" width="185" height="50" rx="5" fill="none" stroke="var(--border2)" stroke-width="1.5"/>
+<line x1="422" y1="157" x2="422" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="447" y1="157" x2="447" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="472" y1="157" x2="472" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="497" y1="157" x2="497" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="522" y1="157" x2="522" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<line x1="547" y1="157" x2="547" y2="207" stroke="var(--border)" stroke-width="0.5"/>
+<text class="ts" x="490" y="185" text-anchor="middle">coil</text>
+
+<line id="k2-iw" x1="375" y1="182" x2="397" y2="182" stroke="var(--border2)" stroke-width="2.5"/>
+<circle cx="375" cy="182" r="3" fill="var(--text2)"/>
+<text class="ts" x="386" y="174" text-anchor="middle">B</text>
+<line x1="582" y1="182" x2="670" y2="182" stroke="var(--border)" stroke-width="1"/>
+
+<text id="k2nl" class="ts" x="522" y="62"  text-anchor="middle">nc: closed</text>
+<text id="k2ol" class="ts" x="522" y="140" text-anchor="middle">no: open</text>
+<text id="k2cl" class="ts" x="522" y="222" text-anchor="middle">de-energized</text>
+
+<!-- ═══ CIRCUIT SECTION ═══ -->
+<line x1="10" y1="253" x2="670" y2="253" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4 3"/>
+
+<line x1="15" y1="265" x2="665" y2="265" stroke="var(--border3)" stroke-width="1.5"/>
+<text class="ts" x="5" y="269" text-anchor="start">+V</text>
+<line x1="15" y1="520" x2="665" y2="520" stroke="var(--border3)" stroke-width="1.5"/>
+<text class="ts" x="5" y="524" text-anchor="start">0V</text>
+
+<text class="th" x="155" y="282" text-anchor="middle">CARRY = A · B</text>
+<text class="th" x="510" y="282" text-anchor="middle">SUM = A ⊕ B</text>
+
+<!-- CARRY rung -->
+<line id="cw0" x1="155" y1="265" x2="155" y2="306" stroke="#EF9F27" stroke-width="2"/>
+
+<circle cx="155" cy="306" r="3" fill="var(--text2)"/>
+<circle cx="155" cy="336" r="3" fill="var(--text2)"/>
+<text class="ts" x="167" y="323" text-anchor="start">K1-NO</text>
+<line id="ck1oa" x1="155" y1="306" x2="178" y2="285" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="ck1br" x1="155" y1="306" x2="155" y2="336" stroke="#EF9F27" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="cw1" x1="155" y1="336" x2="155" y2="373" stroke="var(--border2)" stroke-width="2"/>
+
+<circle cx="155" cy="373" r="3" fill="var(--text2)"/>
+<circle cx="155" cy="403" r="3" fill="var(--text2)"/>
+<text class="ts" x="167" y="390" text-anchor="start">K2-NO</text>
+<line id="ck2oa" x1="155" y1="373" x2="178" y2="352" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="ck2br" x1="155" y1="373" x2="155" y2="403" stroke="#EF9F27" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="cw2" x1="155" y1="403" x2="155" y2="442" stroke="var(--border2)" stroke-width="2"/>
+
+<circle id="carry-lamp" class="lamp" cx="155" cy="460" r="17" fill="none" stroke="var(--border2)" stroke-width="2"/>
+<line id="clx1" x1="144" y1="449" x2="166" y2="471" stroke="var(--border2)" stroke-width="1.5"/>
+<line id="clx2" x1="166" y1="449" x2="144" y2="471" stroke="var(--border2)" stroke-width="1.5"/>
+<text class="ts" x="155" y="486" text-anchor="middle">CARRY</text>
+<line id="cw3" x1="155" y1="477" x2="155" y2="520" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- SUM (XOR) rung -->
+<line id="sw0" x1="510" y1="265" x2="510" y2="287" stroke="#EF9F27" stroke-width="2"/>
+<line id="sbh" x1="440" y1="287" x2="580" y2="287" stroke="#EF9F27" stroke-width="2"/>
+<circle cx="510" cy="287" r="3.5" fill="var(--text2)"/>
+
+<line id="slt" x1="440" y1="287" x2="440" y2="309" stroke="#EF9F27" stroke-width="2"/>
+<line id="srt" x1="580" y1="287" x2="580" y2="309" stroke="#EF9F27" stroke-width="2"/>
+
+<!-- Left: K1-NO -->
+<circle cx="440" cy="309" r="3" fill="var(--text2)"/>
+<circle cx="440" cy="339" r="3" fill="var(--text2)"/>
+<text class="ts" x="452" y="326" text-anchor="start">K1-NO</text>
+<line id="slk1oa" x1="440" y1="309" x2="463" y2="288" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="slk1br" x1="440" y1="309" x2="440" y2="339" stroke="#EF9F27" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="slm" x1="440" y1="339" x2="440" y2="371" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- Left: K2-NC -->
+<circle cx="440" cy="371" r="3" fill="var(--text2)"/>
+<circle cx="440" cy="401" r="3" fill="var(--text2)"/>
+<text class="ts" x="452" y="388" text-anchor="start">K2-NC</text>
+<line id="slk2nb" x1="440" y1="371" x2="440" y2="401" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="slk2ns" x1="429" y1="378" x2="451" y2="394" stroke="var(--text2)" stroke-width="1.5"/>
+<line id="slk2na" x1="440" y1="371" x2="463" y2="350" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="slb" x1="440" y1="401" x2="440" y2="450" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- Right: K2-NO -->
+<circle cx="580" cy="309" r="3" fill="var(--text2)"/>
+<circle cx="580" cy="339" r="3" fill="var(--text2)"/>
+<text class="ts" x="592" y="326" text-anchor="start">K2-NO</text>
+<line id="srk2oa" x1="580" y1="309" x2="603" y2="288" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="srk2br" x1="580" y1="309" x2="580" y2="339" stroke="#EF9F27" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="srm" x1="580" y1="339" x2="580" y2="371" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- Right: K1-NC -->
+<circle cx="580" cy="371" r="3" fill="var(--text2)"/>
+<circle cx="580" cy="401" r="3" fill="var(--text2)"/>
+<text class="ts" x="592" y="388" text-anchor="start">K1-NC</text>
+<line id="srk1nb" x1="580" y1="371" x2="580" y2="401" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round"/>
+<line id="srk1ns" x1="569" y1="378" x2="591" y2="394" stroke="var(--text2)" stroke-width="1.5"/>
+<line id="srk1na" x1="580" y1="371" x2="603" y2="350" stroke="var(--text2)" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+
+<line id="srb" x1="580" y1="401" x2="580" y2="450" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- Merge -->
+<line id="smh" x1="440" y1="450" x2="580" y2="450" stroke="var(--border2)" stroke-width="2"/>
+<circle id="smjct" cx="510" cy="450" r="3.5" fill="var(--text2)"/>
+<line id="smv" x1="510" y1="450" x2="510" y2="460" stroke="var(--border2)" stroke-width="2"/>
+
+<!-- SUM lamp -->
+<circle id="sum-lamp" class="lamp" cx="510" cy="477" r="17" fill="none" stroke="var(--border2)" stroke-width="2"/>
+<line id="slx1" x1="499" y1="466" x2="521" y2="488" stroke="var(--border2)" stroke-width="1.5"/>
+<line id="slx2" x1="521" y1="466" x2="499" y2="488" stroke="var(--border2)" stroke-width="1.5"/>
+<text class="ts" x="510" y="503" text-anchor="middle">SUM</text>
+<line id="sw3" x1="510" y1="494" x2="510" y2="520" stroke="var(--border2)" stroke-width="2"/>
+
+</svg>
+</div>
+
+<div class="output-row">
+  <span>A = <span id="oa">0</span></span>
+  <span>B = <span id="ob">0</span></span>
+  <span>CARRY = <span id="oc">0</span></span>
+  <span>SUM = <span id="os">0</span></span>
+</div>
+
+<div class="legend">
+  <p><strong>Relay mechanism:</strong> each relay has a coil (the wound electromagnet) and a spring-loaded armature pivoting at the COM terminal. De-energized, the spring holds the armature against the NC contact. Energize the coil and it pulls the armature to the NO contact — both transitions happen simultaneously.</p>
+  <p><strong>CARRY (AND):</strong> K1-NO and K2-NO in series — both must close to light the lamp.</p>
+  <p><strong>SUM (XOR):</strong> two parallel paths wired in opposition. Left path (K1-NO → K2-NC) conducts when A=1, B=0. Right path (K2-NO → K1-NC) conducts when B=1, A=0. Neither path conducts when both inputs match.</p>
+
+  <table class="tt">
+    <thead><tr><th>A</th><th>B</th><th>CARRY</th><th>SUM</th></tr></thead>
+    <tbody>
+      <tr id="tr00"><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr id="tr01"><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+      <tr id="tr10"><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+      <tr id="tr11"><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+const st = {a: false, b: false};
+const ON = '#EF9F27';
+
+function tog(k) { st[k] = !st[k]; render(); }
+
+function w(id, col, width) {
+  const e = document.getElementById(id);
+  if (!e) return;
+  e.setAttribute('stroke', col);
+  if (width) e.setAttribute('stroke-width', width);
+}
+
+function op(id, v) {
+  const e = document.getElementById(id);
+  if (e) e.setAttribute('opacity', v);
+}
+
+function render() {
+  const {a, b} = st;
+  const carry = a && b, sum = a !== b;
+
+  document.getElementById('btn-a').textContent = `A = ${a ? 1 : 0}`;
+  document.getElementById('btn-b').textContent = `B = ${b ? 1 : 0}`;
+  document.getElementById('btn-a').classList.toggle('on', a);
+  document.getElementById('btn-b').classList.toggle('on', b);
+
+  // K1 relay
+  document.getElementById('k1-arm-g').style.transform = a ? 'rotate(12.7deg)' : 'rotate(0deg)';
+  const k1c = document.getElementById('k1-coil');
+  k1c.setAttribute('fill', a ? 'rgba(239,159,39,.12)' : 'none');
+  k1c.setAttribute('stroke', a ? ON : 'var(--border2)');
+  k1c.setAttribute('stroke-width', a ? '2' : '1.5');
+  w('k1-iw', a ? ON : 'var(--border2)', '2.5');
+  document.getElementById('k1nl').textContent = a ? 'nc: open'   : 'nc: closed';
+  document.getElementById('k1ol').textContent = a ? 'no: closed' : 'no: open';
+  document.getElementById('k1cl').textContent = a ? 'energized'  : 'de-energized';
+  document.getElementById('k1cl').style.color  = a ? ON : '';
+
+  // K2 relay
+  document.getElementById('k2-arm-g').style.transform = b ? 'rotate(12.7deg)' : 'rotate(0deg)';
+  const k2c = document.getElementById('k2-coil');
+  k2c.setAttribute('fill', b ? 'rgba(239,159,39,.12)' : 'none');
+  k2c.setAttribute('stroke', b ? ON : 'var(--border2)');
+  k2c.setAttribute('stroke-width', b ? '2' : '1.5');
+  w('k2-iw', b ? ON : 'var(--border2)', '2.5');
+  document.getElementById('k2nl').textContent = b ? 'nc: open'   : 'nc: closed';
+  document.getElementById('k2ol').textContent = b ? 'no: closed' : 'no: open';
+  document.getElementById('k2cl').textContent = b ? 'energized'  : 'de-energized';
+  document.getElementById('k2cl').style.color  = b ? ON : '';
+
+  // CARRY circuit
+  op('ck1oa', a ? 0 : 1); op('ck1br', a ? 1 : 0);
+  w('cw1', a ? ON : 'var(--border2)');
+  op('ck2oa', b ? 0 : 1); op('ck2br', b ? 1 : 0);
+  w('cw2', carry ? ON : 'var(--border2)');
+  w('cw3', carry ? ON : 'var(--border2)');
+  const cl = document.getElementById('carry-lamp');
+  cl.setAttribute('fill', carry ? 'rgba(239,159,39,.28)' : 'none');
+  cl.setAttribute('stroke', carry ? ON : 'var(--border2)');
+  cl.setAttribute('stroke-width', carry ? '3' : '2');
+  w('clx1', carry ? ON : 'var(--border2)');
+  w('clx2', carry ? ON : 'var(--border2)');
+
+  // SUM circuit — left path: K1-NO → K2-NC (conducts when a && !b)
+  op('slk1oa', a ? 0 : 1); op('slk1br', a ? 1 : 0);
+  w('slm', a ? ON : 'var(--border2)');
+  op('slk2nb', b ? 0 : 1); op('slk2ns', b ? 0 : 1); op('slk2na', b ? 1 : 0);
+  w('slb', (a && !b) ? ON : 'var(--border2)');
+
+  // SUM circuit — right path: K2-NO → K1-NC (conducts when b && !a)
+  op('srk2oa', b ? 0 : 1); op('srk2br', b ? 1 : 0);
+  w('srm', b ? ON : 'var(--border2)');
+  op('srk1nb', a ? 0 : 1); op('srk1ns', a ? 0 : 1); op('srk1na', a ? 1 : 0);
+  w('srb', (b && !a) ? ON : 'var(--border2)');
+
+  // Merge and SUM lamp
+  w('smh', sum ? ON : 'var(--border2)');
+  document.getElementById('smjct').setAttribute('fill', sum ? ON : 'var(--text2)');
+  w('smv', sum ? ON : 'var(--border2)');
+  w('sw3', sum ? ON : 'var(--border2)');
+  const sl = document.getElementById('sum-lamp');
+  sl.setAttribute('fill', sum ? 'rgba(239,159,39,.28)' : 'none');
+  sl.setAttribute('stroke', sum ? ON : 'var(--border2)');
+  sl.setAttribute('stroke-width', sum ? '3' : '2');
+  w('slx1', sum ? ON : 'var(--border2)');
+  w('slx2', sum ? ON : 'var(--border2)');
+
+  // Output row
+  document.getElementById('oa').textContent = a ? 1 : 0;
+  document.getElementById('ob').textContent = b ? 1 : 0;
+  document.getElementById('oc').textContent = carry ? 1 : 0;
+  document.getElementById('os').textContent = sum ? 1 : 0;
+  document.getElementById('oc').style.color = carry ? ON : '';
+  document.getElementById('os').style.color = sum   ? ON : '';
+
+  // Truth table highlight
+  ['tr00','tr01','tr10','tr11'].forEach(id => document.getElementById(id).classList.remove('active'));
+  const rowId = 'tr' + (a?1:0) + (b?1:0);
+  document.getElementById(rowId).classList.add('active');
+}
+
+render();
+</script>
+</body>
+</html>
